@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deen - Ramadan 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Amiri&display=swap');
+        body { font-family: 'Hind Siliguri', sans-serif; background-color: #F8FAFC; overflow-x: hidden; }
+
+        .header-gradient { 
+            border-bottom-left-radius: 40px; 
+            border-bottom-right-radius: 40px; 
+            position: relative;
+            overflow: hidden;
+            transition: background 1s linear;
+        }
+
+        /* Cartoon Sun & Moon Tracker */
+        .sky-container {
+            position: absolute;
+            top: 15%;
+            left: 5%;
+            right: 5%;
+            height: 120px;
+            pointer-events: none;
+        }
+        .sky-arc {
+            width: 100%;
+            height: 200%;
+            border-radius: 50%;
+            border: 1px dashed rgba(255,255,255,0.15);
+            mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
+            -webkit-mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
+        }
+        #celestial-body {
+            position: absolute;
+            transition: all 1s cubic-bezier(0.4,0,0.2,1);
+            z-index: 5;
+            top: -15px;
+            width: 40px;
+            height: 40px;
+        }
+
+        .sun-cartoon, .moon-cartoon {
+            width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 24px; font-weight: bold; text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        .sun-cartoon {
+            background: radial-gradient(circle at 30% 30%, #ffec8b, #ffcc00);
+            box-shadow: 0 0 15px #ffdd33, 0 0 30px #ffcc33;
+        }
+        .moon-cartoon {
+            background: radial-gradient(circle at 30% 30%, #f1f5f9, #cbd5e1);
+            box-shadow: 0 0 15px #e2e8f0, 0 0 30px #cbd5e1;
+        }
+
+        .page { display: none; min-height: 100vh; padding-bottom: 120px; }
+        .page.active { display: block; animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .font-arabic { font-family: 'Amiri', serif; text-align: right; direction: rtl; }
+        .nav-btn { color: #64748b; transition: all 0.3s ease; }
+        .nav-active { color: #4338ca !important; background: #f0f2ff; border-radius: 18px; }
+        .main-card { margin-top: -65px; position: relative; z-index: 20; }
+
+        #custom-toast { visibility: hidden; min-width: 250px; background-color: #333; color: #fff; text-align: center; border-radius: 15px; padding: 16px; position: fixed; z-index: 200; left: 50%; bottom: 100px; transform: translateX(-50%); font-size: 14px; }
+        #custom-toast.show { visibility: visible; animation: fadeinout 3s; }
+        @keyframes fadeinout { 0%, 100% { opacity: 0; } 15%, 85% { opacity: 1; } }
+
+        .tasbih-circle { width: 180px; height: 180px; border: 8px solid #4338ca; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; transition: transform 0.1s; background: white; margin: 0 auto; box-shadow: 0 10px 20px rgba(67,56,202,0.1); }
+        .tasbih-circle:active { transform: scale(0.95); }
+    </style>
+</head>
+<body class="max-w-md mx-auto shadow-2xl bg-white relative">
+
+    <audio id="surah-audio" preload="auto"></audio>
+    <div id="custom-toast">বার্তা</div>
+
+    <!-- Home Page -->
+    <div id="page-home" class="page active">
+        <div id="header" class="header-gradient pt-8 pb-24 px-6 text-white text-center">
+            <div class="sky-container">
+                <div class="sky-arc"></div>
+                <div id="celestial-body"><div class="sun-cartoon">☀️</div></div>
+            </div>
+            <h1 class="text-2xl font-black italic tracking-tighter mb-4 relative z-10">DEEN</h1>
+            <div class="mb-4 inline-block px-6 py-2 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 relative z-10">
+                <p id="countdown-label" class="text-[10px] uppercase font-bold tracking-widest opacity-80">লোড হচ্ছে...</p>
+                <p id="live-timer" class="text-3xl font-black tracking-widest">00:00:00</p>
+            </div>
+            <div class="space-y-1 relative z-10">
+                <p id="current-date-hijri" class="text-lg font-bold text-orange-300">লোড হচ্ছে...</p>
+                <p class="text-[10px] opacity-70"><i class="fa-solid fa-location-dot mr-1"></i>লক্ষ্মীপুর, বাংলাদেশ</p>
+            </div>
+        </div>
+
+        <div class="px-5 main-card">
+            <div class="bg-white p-6 rounded-[30px] shadow-xl border border-gray-100">
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-blue-50 p-4 rounded-2xl border border-blue-100 text-center">
+                        <p class="text-[10px] font-bold text-blue-500 uppercase">সেহরি শেষ</p>
+                        <p id="suhur-time" class="font-black text-blue-900 text-xl">--:--</p>
+                    </div>
+                    <div class="bg-orange-50 p-4 rounded-2xl border border-orange-100 text-center">
+                        <p class="text-[10px] font-bold text-orange-600 uppercase">ইফতার</p>
+                        <p id="iftar-time" class="font-black text-orange-900 text-xl">--:--</p>
+                    </div>
+                </div>
+                <div class="mt-6 border-t pt-4 flex justify-between items-center px-2">
+                    <div>
+                        <p class="text-gray-400 text-[10px] uppercase font-bold">পরবর্তী নামাজ</p>
+                        <h2 id="next-prayer-name" class="text-xl font-black text-slate-800">লোড হচ্ছে</h2>
+                    </div>
+                    <h2 id="next-prayer-time" class="text-2xl font-black text-indigo-600">--:--</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quran, Tasbih, Duas Pages (unchanged) -->
+    <div id="page-quran" class="page px-5 pt-8"><h2 class="text-2xl font-black mb-6">আল-কুরআন</h2><div id="surah-list" class="space-y-3 pb-10"></div></div>
+    <div id="surah-detail" class="fixed inset-0 bg-white z-[100] hidden overflow-y-auto p-6">
+        <div class="flex justify-between items-center mb-6 sticky top-0 bg-white py-2 border-b">
+            <button onclick="closeSurah()" class="text-indigo-600 font-bold"><i class="fa-solid fa-arrow-left mr-2"></i>পিছনে</button>
+            <h2 id="surah-title" class="text-lg font-bold"></h2>
+            <button id="play-btn" onclick="toggleAudio()" class="w-12 h-12 bg-indigo-600 text-white rounded-full flex items-center justify-center shadow-lg active:scale-90">
+                <i class="fa-solid fa-play" id="play-icon"></i>
+            </button>
+        </div>
+        <div id="ayats" class="space-y-10"></div>
+    </div>
+
+    <div id="page-tasbih" class="page px-5 pt-8 text-center">
+        <h2 class="text-2xl font-black mb-10 text-slate-800">ডিজিটাল তসবিহ</h2>
+        <div class="flex flex-col items-center justify-center space-y-8 mt-10">
+            <div onclick="countTasbih()" class="tasbih-circle"><span id="tasbih-count" class="text-6xl font-black text-indigo-600">0</span></div>
+            <button onclick="resetTasbih()" class="bg-red-50 text-red-500 px-10 py-3 rounded-2xl font-bold border border-red-100">রিসেট</button>
+        </div>
+    </div>
+
+    <div id="page-duas" class="page px-5 pt-8">
+        <h2 class="text-2xl font-black mb-6">গুরুত্বপূর্ণ দোয়া</h2>
+        <div class="space-y-4 pb-20"></div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[90%] max-w-sm bg-white/95 backdrop-blur-md rounded-[25px] flex justify-around items-center py-3 z-50 shadow-2xl border border-gray-100">
+        <button onclick="switchPage('home')" id="nav-home" class="nav-btn nav-active px-4 py-2"><i class="fa-solid fa-house-chimney"></i></button>
+        <button onclick="switchPage('quran')" id="nav-quran" class="nav-btn px-4 py-2"><i class="fa-solid fa-book-quran"></i></button>
+        <button onclick="switchPage('tasbih')" id="nav-tasbih" class="nav-btn px-4 py-2"><i class="fa-solid fa-fingerprint"></i></button>
+        <button onclick="switchPage('duas')" id="nav-duas" class="nav-btn px-4 py-2"><i class="fa-solid fa-hands-praying"></i></button>
+    </nav>
+
+    <script>
+        const audioPlayer = document.getElementById('surah-audio');
+        const playIcon = document.getElementById('play-icon');
+        const header = document.getElementById('header');
+
+        async function init() {
+            await fetchPrayerTimes();
+            updateSunTracker();
+            updateHeaderGradient();
+            setInterval(updateLiveCountdown, 1000);
+            setInterval(() => { updateSunTracker(); updateHeaderGradient(); }, 60000);
+        }
+
+        async function fetchPrayerTimes() {
+            try {
+                const res = await fetch('https://api.aladhan.com/v1/timingsByCity?city=Lakshmipur&country=Bangladesh&method=1');
+                const data = await res.json();
+                const t = data.data.timings;
+                document.getElementById('suhur-time').innerText = t.Fajr;
+                document.getElementById('iftar-time').innerText = t.Maghrib;
+                const hijri = data.data.date.hijri;
+                document.getElementById('current-date-hijri').innerText = `${hijri.day}ই ${hijri.month.en}, ${hijri.year} হিজরি`;
+                updateNextPrayer(t);
+            } catch(e){ showToast("ইন্টারনেট সংযোগ চেক করুন"); }
+        }
+
+        function updateSunTracker(){
+            const now = new Date();
+            const hour = now.getHours();
+            const min = now.getMinutes();
+            const totalMin = hour*60+min;
+            const celestial = document.getElementById('celestial-body');
+            let isDay = hour >=6 && hour <18;
+            let percent;
+            if(isDay){
+                percent = ((totalMin-360)/720)*100;
+                celestial.innerHTML = '<div class="sun-cartoon">☀️</div>';
+            } else {
+                let nightMin = totalMin<360 ? totalMin+360 : totalMin-1080;
+                percent = (nightMin/720)*100;
+                celestial.innerHTML = '<div class="moon-cartoon">🌙</div>';
+            }
+            percent=Math.max(0,Math.min(100,percent));
+            celestial.style.left = percent+"%";
+            const y=Math.sin((percent/100)*Math.PI)*60;
+            celestial.style.transform=`translateY(${-y}px)`;
+        }
+
+        function updateHeaderGradient(){
+            const hour = new Date().getHours();
+            if(hour >=6 && hour <18){
+                // Day gradient
+                header.style.background = 'linear-gradient(135deg, #87ceeb 0%, #1e90ff 100%)';
+            } else {
+                // Night gradient
+                header.style.background = 'linear-gradient(135deg, #0d1b2a 0%, #1b263b 100%)';
+            }
+        }
+
+        // Toast & Tasbih
+        window.onload = init;
+        function showToast(msg){ const t=document.getElementById("custom-toast"); t.innerText=msg; t.className="show"; setTimeout(()=>t.className="",3000);}
+        let tCount=0;
+        function countTasbih(){ tCount++; document.getElementById('tasbih-count').innerText=tCount; if('vibrate' in navigator) navigator.vibrate(50);}
+        function resetTasbih(){ tCount=0; document.getElementById('tasbih-count').innerText=0;}
+    </script>
+</body>
+</html>
